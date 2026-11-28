@@ -25,14 +25,22 @@ if uploaded_file is not None:
     image = Image.open(uploaded_file).convert("L")
     st.image(image, caption="Uploaded Image", width=200)
 
-    arr = np.array(image)
+    arr = np.array(image).astype("float32")
 
-    # MNIST = white digit on black background. Invert only if the image is mostly bright.
-    if arr.mean() > 127:
+    # Make the digit bright on a dark background (MNIST style).
+    bg = np.median(arr)
+    if bg > 127:
         arr = 255 - arr
+        bg = 255 - bg
 
-    # Threshold is used only to find the digit's bounding box, not to binarize it.
-    mask = arr > 30
+    # Remove the paper/background level and stretch what's left to 0-255.
+    arr = np.clip(arr - bg, 0, None)
+    if arr.max() > 0:
+        arr = arr / arr.max() * 255
+    arr[arr < 60] = 0  # drop paper texture and shadows
+    arr = arr.astype("uint8")
+
+    mask = arr > 0
 
     if mask.any():
         ys, xs = np.where(mask)
