@@ -21,12 +21,28 @@ if uploaded_file is not None:
 
     st.image(image, caption="Uploaded Image", width=200)
 
-    image = ImageOps.invert(image)
-    image = image.resize((28, 28))
 
-    image_array = np.array(image).astype("float32") / 255.0
+image = ImageOps.invert(image)
+image = ImageOps.autocontrast(image)
+
+
+image = image.point(lambda p: 255 if p > 50 else 0)
+
+bbox = image.getbbox()
+
+if bbox:
+    image = image.crop(bbox)
+
+ 
+    image.thumbnail((20, 20))
+
+    canvas = Image.new("L", (28, 28), 0)
+    x = (28 - image.width) // 2
+    y = (28 - image.height) // 2
+    canvas.paste(image, (x, y))
+
+    image_array = np.array(canvas).astype("float32") / 255.0
     image_array = image_array.reshape(1, 28, 28)
-
 
     predictions = model.predict(image_array)
     predicted_digit = np.argmax(predictions)
